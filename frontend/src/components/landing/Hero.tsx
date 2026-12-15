@@ -4,22 +4,114 @@ import {
   Gauge,
   LineChart,
   Lock,
-  Play,
   Sparkles,
-  Star,
   Timer,
   TrendingUp,
   Wrench,
-  Zap,
 } from "lucide-react";
-import Image from "next/image";
 
 import { Container } from "./primitives";
 
-const TRUST = [
-  { icon: Zap, label: "Instant 60-second crawl", accent: false },
-  { icon: Star, label: "4.9/5 from 1,200+ founders", accent: true },
-];
+function GoogleBadge() {
+  return (
+    <span
+      aria-hidden
+      className="mx-1.5 inline-flex h-10 w-10 items-center justify-center rounded-xl bg-white align-middle shadow-md sm:mx-2 sm:h-14 sm:w-14 sm:rounded-2xl"
+    >
+      <svg viewBox="0 0 24 24" className="h-6 w-6 sm:h-8 sm:w-8">
+        <path
+          fill="#4285F4"
+          d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92a5.06 5.06 0 0 1-2.2 3.32v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.1Z"
+        />
+        <path
+          fill="#34A853"
+          d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23Z"
+        />
+        <path
+          fill="#FBBC05"
+          d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18A10.97 10.97 0 0 0 1 12c0 1.77.42 3.45 1.18 4.93l3.66-2.84Z"
+        />
+        <path
+          fill="#EA4335"
+          d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53Z"
+        />
+      </svg>
+    </span>
+  );
+}
+
+function ChatGptBadge() {
+  return (
+    <span
+      aria-hidden
+      className="mx-1.5 inline-flex h-10 w-10 items-center justify-center rounded-xl border border-white/15 bg-[#161616] text-white align-middle shadow-md sm:mx-2 sm:h-14 sm:w-14 sm:rounded-2xl"
+    >
+      <svg viewBox="0 0 24 24" fill="currentColor" className="h-6 w-6 sm:h-8 sm:w-8">
+        <path d="M22.28 9.82a5.98 5.98 0 0 0-.52-4.91 6.05 6.05 0 0 0-6.51-2.9A6.07 6.07 0 0 0 4.98 4.18a5.98 5.98 0 0 0-4 2.9 6.05 6.05 0 0 0 .74 7.1 5.98 5.98 0 0 0 .51 4.91 6.05 6.05 0 0 0 6.52 2.9 5.98 5.98 0 0 0 4.5 2.01 6.06 6.06 0 0 0 5.77-4.21 5.99 5.99 0 0 0 4-2.9 6.06 6.06 0 0 0-.74-7.07Zm-9.02 12.61a4.48 4.48 0 0 1-2.88-1.04l.14-.08 4.78-2.76a.79.79 0 0 0 .39-.68v-6.74l2.02 1.17a.07.07 0 0 1 .04.06v5.58a4.5 4.5 0 0 1-4.49 4.49Zm-9.66-4.13a4.47 4.47 0 0 1-.54-3.01l.14.08 4.78 2.76a.77.77 0 0 0 .78 0l5.84-3.37v2.33a.08.08 0 0 1-.03.06L9.74 19.95a4.5 4.5 0 0 1-6.14-1.65ZM2.34 7.9a4.49 4.49 0 0 1 2.37-1.97V11.6a.77.77 0 0 0 .39.68l5.81 3.35-2.02 1.17a.08.08 0 0 1-.07 0l-4.83-2.79A4.5 4.5 0 0 1 2.34 7.87Zm16.6 3.86L13.1 8.36l2.02-1.16a.08.08 0 0 1 .07 0l4.83 2.79a4.49 4.49 0 0 1-.68 8.1v-5.67a.79.79 0 0 0-.4-.66Zm2.01-3.02-.14-.08-4.78-2.78a.78.78 0 0 0-.78 0L9.41 9.23V6.9a.07.07 0 0 1 .03-.06l4.83-2.79a4.5 4.5 0 0 1 6.68 4.66ZM8.31 12.86l-2.02-1.16a.08.08 0 0 1-.04-.06V6.06a4.5 4.5 0 0 1 7.38-3.45l-.14.08-4.78 2.76a.79.79 0 0 0-.4.68Zm1.1-2.37 2.6-1.5 2.6 1.5v3l-2.6 1.5-2.6-1.5Z" />
+      </svg>
+    </span>
+  );
+}
+
+function ClaudeBadge() {
+  return (
+    <span
+      aria-hidden
+      className="mx-1.5 inline-flex h-10 w-10 items-center justify-center rounded-xl bg-[#d96432] text-white align-middle shadow-md sm:mx-2 sm:h-14 sm:w-14 sm:rounded-2xl"
+    >
+      <svg viewBox="0 0 24 24" fill="currentColor" className="h-6 w-6 sm:h-8 sm:w-8">
+        <path d="M12 2.2c.45 0 .82.37.82.82v5.1l2.55-4.41a.82.82 0 1 1 1.42.82l-2.55 4.41 4.41-2.55a.82.82 0 0 1 .82 1.42l-4.41 2.55h5.1a.82.82 0 1 1 0 1.64h-5.1l4.41 2.55a.82.82 0 1 1-.82 1.42l-4.41-2.55 2.55 4.41a.82.82 0 1 1-1.42.82l-2.55-4.41v5.1a.82.82 0 1 1-1.64 0v-5.1l-2.55 4.41a.82.82 0 1 1-1.42-.82l2.55-4.41-4.41 2.55a.82.82 0 1 1-.82-1.42l4.41-2.55h-5.1a.82.82 0 1 1 0-1.64h5.1L4.53 8.07a.82.82 0 1 1 .82-1.42l4.41 2.55-2.55-4.41a.82.82 0 1 1 1.42-.82l2.55 4.41V3.02c0-.45.37-.82.82-.82Z" />
+      </svg>
+    </span>
+  );
+}
+
+function CodexBadge() {
+  return (
+    <span
+      aria-hidden
+      className="mx-1.5 inline-flex h-10 w-10 items-center justify-center rounded-xl bg-[#3b56f5] text-white align-middle shadow-md sm:mx-2 sm:h-14 sm:w-14 sm:rounded-2xl"
+    >
+      <svg viewBox="0 0 24 24" fill="none" className="h-6 w-6 sm:h-8 sm:w-8">
+        <path
+          fill="currentColor"
+          d="M7.2 18.5h10.1a4.2 4.2 0 0 0 .68-8.34A5.5 5.5 0 0 0 7.45 8.58 4.6 4.6 0 0 0 7.2 18.5Z"
+        />
+        <path
+          stroke="#3b56f5"
+          strokeWidth="1.7"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          d="m8.8 11.4 2 1.8-2 1.8m4 0h2.8"
+        />
+      </svg>
+    </span>
+  );
+}
+
+function PerplexityBadge() {
+  return (
+    <span
+      aria-hidden
+      className="mx-1.5 inline-flex h-10 w-10 items-center justify-center rounded-xl bg-[#1f7b7a] text-white align-middle shadow-md sm:mx-2 sm:h-14 sm:w-14 sm:rounded-2xl"
+    >
+      <svg
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.75"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        className="h-6 w-6 sm:h-8 sm:w-8"
+      >
+        <path d="M12 3v18" />
+        <path d="M12 7.5 6.5 3.5v6.5l5.5 3.5" />
+        <path d="M12 7.5 17.5 3.5v6.5L12 13.5" />
+        <path d="M5 10h14v7.5l-7-4-7 4V10Z" />
+      </svg>
+    </span>
+  );
+}
 
 const METRICS = [
   {
@@ -269,93 +361,46 @@ function DashboardMock() {
 export function Hero() {
   return (
     <div id="top" className="relative isolate">
-      <section className="relative overflow-hidden">
-        <div className="absolute inset-0 z-0">
-          <Image
-            src="/hero-alpine.png"
-            alt=""
-            fill
-            priority
-            sizes="100vw"
-            className="scale-[1.01] object-cover object-[center_top_15%] brightness-[0.92] contrast-[1.05]"
-          />
-          <div className="absolute inset-0 bg-gradient-to-b from-ink/90 via-ink/60 to-ink" />
-          <div
-            aria-hidden
-            className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_center,rgba(249,115,22,0.12)_0%,transparent_65%)]"
-          />
-        </div>
+      <section className="relative overflow-hidden bg-[#0a0a0a]">
+        <div
+          aria-hidden
+          className="pointer-events-none absolute inset-x-0 bottom-0 h-32 bg-gradient-to-b from-transparent to-ink"
+        />
 
-        <Container className="relative z-10 flex flex-col items-center pb-20 pt-32 text-center sm:pb-28 sm:pt-40">
-          <div className="mb-6 inline-flex items-center gap-2 rounded-full bg-ink-highest/80 px-4 py-1 shadow-sm backdrop-blur-md transition-colors hover:bg-ink-bright">
-            <span className="h-2 w-2 animate-pulse rounded-full bg-ember shadow-[0_0_8px_rgba(249,115,22,0.8)]" />
-            <span className="text-[11px] font-semibold uppercase tracking-wide text-bone">
-              AI-powered SEO audit tool
+        <Container className="relative z-10 flex flex-col items-center pb-20 pt-24 text-center sm:pb-28 sm:pt-32">
+          <h1 className="mb-6 max-w-5xl font-sans text-[32px] font-medium leading-[1.22] tracking-[-0.03em] text-white sm:text-[54px] sm:leading-[1.18] lg:text-[60px]">
+            <span className="block sm:whitespace-nowrap">
+              Get found on <GoogleBadge /> Google,
             </span>
-            <span className="text-[11px] text-clay">•</span>
-            <span className="text-[11px] font-medium text-ember">
-              v2.4 live engine
+            <span className="mt-1 block sm:mt-2 sm:whitespace-nowrap">
+              <ChatGptBadge /> ChatGPT, <ClaudeBadge /> Claude, <CodexBadge />{" "}
+              Codex
             </span>
-          </div>
-
-          <h1 className="mb-4 max-w-4xl font-display text-[36px] leading-[44px] tracking-tight text-bone sm:text-[68px] sm:leading-[76px]">
-            Get your website{" "}
-            <span className="whitespace-nowrap italic text-ember drop-shadow-[0_0_24px_rgba(249,115,22,0.35)]">
-              SEO-Ready
-            </span>{" "}
-            with Rostify
+            <span className="mt-1 block sm:mt-2 sm:whitespace-nowrap">
+              and <PerplexityBadge /> every AI answer
+            </span>
           </h1>
 
-          <p className="mb-10 max-w-2xl text-[17px] leading-relaxed text-clay sm:text-lg">
-            Analyze. Optimize. Grow. Rostify helps high-growth startups and
-            product teams find deep indexation flaws, dominate SERPs, and unlock
-            explosive organic velocity.
+          <p className="mb-9 max-w-xl text-[16px] leading-relaxed text-[#a1a1aa] sm:text-[18px]">
+            Rostify checks what Google and AI assistants say about your brand
+            every day, and shows you which pages to fix so they mention you
+            more.
           </p>
 
-          <div className="mb-4 flex w-full max-w-md flex-col items-center justify-center gap-4 sm:flex-row">
+          <div className="flex w-full max-w-md flex-col items-center justify-center gap-3.5 sm:flex-row">
             <a
               href="#audit-preview"
-              className="inline-flex w-full items-center justify-center gap-1.5 rounded-full bg-ember px-10 py-4 text-sm font-semibold text-ember-ink shadow-[0_0_24px_rgba(249,115,22,0.35)] transition-all duration-200 hover:scale-[1.02] hover:shadow-[0_0_36px_rgba(249,115,22,0.55)] active:scale-[0.98] sm:w-auto"
+              className="inline-flex w-full items-center justify-center rounded-full border border-[#6c92ff]/40 bg-gradient-to-b from-[#4f78ff] via-[#3459e6] to-[#1e3aa8] px-8 py-3.5 text-sm font-semibold text-white shadow-[0_0_24px_rgba(59,102,245,0.35)] transition-all duration-200 hover:scale-[1.02] hover:shadow-[0_0_34px_rgba(59,102,245,0.55)] active:scale-[0.98] sm:w-auto"
             >
-              Run free SEO audit
-              <ArrowRight aria-hidden className="h-4 w-4" />
+              Start for free
             </a>
             <a
-              href="#how-it-works"
-              className="inline-flex w-full items-center justify-center gap-1.5 rounded-full bg-ink-card/60 px-6 py-4 text-sm font-semibold text-bone shadow-sm backdrop-blur-md transition-colors hover:bg-ink-high sm:w-auto"
+              href="#audit-preview"
+              className="inline-flex w-full items-center justify-center gap-2 rounded-full border border-white/15 bg-[#121214] px-7 py-3.5 text-sm font-medium text-white transition-colors hover:bg-white/[0.06] sm:w-auto"
             >
-              <Play aria-hidden className="h-4 w-4 fill-ember text-ember" />
-              Watch 2-min demo
+              See it on your site
+              <ArrowRight aria-hidden className="h-4 w-4" />
             </a>
-          </div>
-
-          <div className="flex flex-wrap items-center justify-center gap-2 text-[13px] text-clay">
-            {TRUST.map(({ icon: Icon, label, accent }, index) => (
-              <span key={label} className="inline-flex items-center gap-2">
-                {index === 0 ? null : <span className="text-ink-high">•</span>}
-                <span
-                  className={
-                    accent
-                      ? "inline-flex items-center gap-1 font-medium text-bone"
-                      : "inline-flex items-center gap-1"
-                  }
-                >
-                  <Icon
-                    aria-hidden
-                    className={
-                      accent
-                        ? "h-3.5 w-3.5 fill-amber-400 text-amber-400"
-                        : "h-3.5 w-3.5 text-ember"
-                    }
-                  />
-                  {label}
-                </span>
-              </span>
-            ))}
-            <span className="inline-flex items-center gap-2">
-              <span className="text-ink-high">•</span>
-              No credit card required
-            </span>
           </div>
 
           <DashboardMock />
