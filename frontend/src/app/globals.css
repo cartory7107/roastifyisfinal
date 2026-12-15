@@ -59,7 +59,6 @@
 }
 
 html {
-  scroll-behavior: smooth;
   /* Clear the sticky marketing header when an anchor is followed. */
   scroll-padding-top: 5.5rem;
 }

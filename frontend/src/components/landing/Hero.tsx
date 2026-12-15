@@ -10,6 +10,8 @@ import {
   Wrench,
 } from "lucide-react";
 
+import { WebGLShader } from "@/components/ui/web-gl-shader";
+
 import { Container } from "./primitives";
 
 function GoogleBadge() {
@@ -362,9 +364,10 @@ export function Hero() {
   return (
     <div id="top" className="relative isolate">
       <section className="relative overflow-hidden bg-[#0a0a0a]">
+        <WebGLShader className="pointer-events-none absolute inset-0 z-0 block h-full w-full" />
         <div
           aria-hidden
-          className="pointer-events-none absolute inset-x-0 bottom-0 h-32 bg-gradient-to-b from-transparent to-ink"
+          className="pointer-events-none absolute inset-0 z-0 bg-gradient-to-b from-[#0a0a0a]/45 via-transparent to-ink"
         />
 
         <Container className="relative z-10 flex flex-col items-center pb-20 pt-24 text-center sm:pb-28 sm:pt-32">

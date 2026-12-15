@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Hanken_Grotesk, Newsreader } from "next/font/google";
+import { SmoothScroll } from "@/components/ui/smooth-scroll";
 import "./globals.css";
 
 /** Body copy and UI chrome: precise grotesque. */
@@ -31,6 +32,7 @@ export default function RootLayout({
       <body
         className={`${hanken.variable} ${newsreader.variable} font-sans`}
       >
+        <SmoothScroll />
         {children}
       </body>
     </html>
