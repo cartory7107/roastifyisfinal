@@ -12,6 +12,7 @@ import {
 
 import { WebGLShader } from "@/components/ui/web-gl-shader";
 
+import { AnimatedGetFound } from "./AnimatedGetFound";
 import { Container } from "./primitives";
 
 function GoogleBadge() {
@@ -373,7 +374,7 @@ export function Hero() {
         <Container className="relative z-10 flex flex-col items-center pb-20 pt-24 text-center sm:pb-28 sm:pt-32">
           <h1 className="mb-6 max-w-5xl font-sans text-[32px] font-medium leading-[1.22] tracking-[-0.03em] text-white sm:text-[54px] sm:leading-[1.18] lg:text-[60px]">
             <span className="block sm:whitespace-nowrap">
-              Get found on <GoogleBadge /> Google,
+              <AnimatedGetFound /> <GoogleBadge /> Google,
             </span>
             <span className="mt-1 block sm:mt-2 sm:whitespace-nowrap">
               <ChatGptBadge /> ChatGPT, <ClaudeBadge /> Claude, <CodexBadge />{" "}
