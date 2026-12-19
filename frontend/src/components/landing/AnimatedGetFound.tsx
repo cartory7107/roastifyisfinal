@@ -16,10 +16,6 @@ export function AnimatedGetFound() {
   );
 
   useEffect(() => {
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      return;
-    }
-
     let delay = 85;
     if (phase === "hold-white") delay = 700;
     else if (phase === "hold-orange") delay = 1400;

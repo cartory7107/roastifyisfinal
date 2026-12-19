@@ -365,10 +365,16 @@ export function Hero() {
   return (
     <div id="top" className="relative isolate">
       <section className="relative overflow-hidden bg-[#0a0a0a]">
-        <WebGLShader className="pointer-events-none absolute inset-0 z-0 block h-full w-full" />
         <div
           aria-hidden
-          className="pointer-events-none absolute inset-0 z-0 bg-gradient-to-b from-[#0a0a0a]/45 via-transparent to-ink"
+          className="pointer-events-none absolute inset-x-0 top-0 z-0 h-[100svh] min-h-[620px] max-h-[960px]"
+        >
+          <WebGLShader className="block h-full w-full" />
+          <div className="absolute inset-0 bg-gradient-to-b from-[#0a0a0a]/35 via-transparent to-[#0a0a0a]" />
+        </div>
+        <div
+          aria-hidden
+          className="pointer-events-none absolute inset-x-0 bottom-0 z-0 h-40 bg-gradient-to-b from-transparent to-ink"
         />
 
         <Container className="relative z-10 flex flex-col items-center pb-20 pt-24 text-center sm:pb-28 sm:pt-32">

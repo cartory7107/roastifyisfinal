@@ -57,9 +57,9 @@ export function WebGLShader({ className }: { className?: string }) {
         float gx = p.x;
         float bx = p.x * (1.0 - d);
 
-        float r = 0.05 / abs(p.y + sin((rx + time) * xScale) * yScale);
-        float g = 0.05 / abs(p.y + sin((gx + time) * xScale) * yScale);
-        float b = 0.05 / abs(p.y + sin((bx + time) * xScale) * yScale);
+        float r = (0.055 * clamp(resolution.y / min(resolution.x, resolution.y), 1.0, 2.2)) / abs(p.y + sin((rx + time) * xScale) * yScale);
+        float g = (0.055 * clamp(resolution.y / min(resolution.x, resolution.y), 1.0, 2.2)) / abs(p.y + sin((gx + time) * xScale) * yScale);
+        float b = (0.055 * clamp(resolution.y / min(resolution.x, resolution.y), 1.0, 2.2)) / abs(p.y + sin((bx + time) * xScale) * yScale);
 
         gl_FragColor = vec4(r, g, b, 1.0);
       }
@@ -70,22 +70,24 @@ export function WebGLShader({ className }: { className?: string }) {
       const width = canvas.parentElement?.clientWidth || window.innerWidth;
       const height = canvas.parentElement?.clientHeight || window.innerHeight;
       refs.renderer.setSize(width, height, false);
-      refs.uniforms.resolution.value = [width, height];
+      const pixelRatio = refs.renderer.getPixelRatio();
+      refs.uniforms.resolution.value = [width * pixelRatio, height * pixelRatio];
     };
 
     const initScene = () => {
       refs.scene = new THREE.Scene();
       refs.renderer = new THREE.WebGLRenderer({ canvas });
-      refs.renderer.setPixelRatio(window.devicePixelRatio);
+      refs.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
       refs.renderer.setClearColor(new THREE.Color(0x000000));
 
       refs.camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, -1);
 
       const width = canvas.parentElement?.clientWidth || window.innerWidth;
       const height = canvas.parentElement?.clientHeight || window.innerHeight;
+      const pixelRatio = refs.renderer.getPixelRatio();
 
       refs.uniforms = {
-        resolution: { value: [width, height] },
+        resolution: { value: [width * pixelRatio, height * pixelRatio] },
         time: { value: 0.0 },
         xScale: { value: 1.0 },
         yScale: { value: 0.5 },
@@ -129,10 +131,18 @@ export function WebGLShader({ className }: { className?: string }) {
     initScene();
     animate();
     window.addEventListener("resize", handleResize);
+    const resizeObserver =
+      canvas.parentElement && typeof ResizeObserver !== "undefined"
+        ? new ResizeObserver(handleResize)
+        : null;
+    if (resizeObserver && canvas.parentElement) {
+      resizeObserver.observe(canvas.parentElement);
+    }
 
     return () => {
       if (refs.animationId) cancelAnimationFrame(refs.animationId);
       window.removeEventListener("resize", handleResize);
+      resizeObserver?.disconnect();
       if (refs.mesh) {
         refs.scene?.remove(refs.mesh);
         refs.mesh.geometry.dispose();
