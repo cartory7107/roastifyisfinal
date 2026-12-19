@@ -36,6 +36,28 @@ export const CrawledImageSchema = z.object({
   alt: z.string().nullable(),
 });
 
+export const CrawledImageEvidenceSchema = z.object({
+  src: z.string(),
+  alt: z.string().nullable(),
+  bytes: z.number().nullable().optional(),
+  width: z.number().nullable().optional(),
+  height: z.number().nullable().optional(),
+  hasDimensions: z.boolean().optional(),
+});
+
+export const CrawledLinkEvidenceSchema = z.object({
+  href: z.string(),
+  kind: z.enum(["internal", "external"]),
+  status: z.number().nullable().optional(),
+  broken: z.boolean().optional(),
+  text: z.string().optional(),
+});
+
+export const CrawledHeadingSchema = z.object({
+  level: z.number().int(),
+  text: z.string(),
+});
+
 export const CrawlDataSchema = z.object({
   url: z.string(),
   finalUrl: z.string(),
@@ -73,6 +95,22 @@ export const CrawlDataSchema = z.object({
 
   crawledAt: z.string(),
   crawlDurationMs: z.number(),
+
+  // Optional crawl evidence (additive; older stored rows remain valid).
+  ttfbMs: z.number().nullable().optional(),
+  htmlBytes: z.number().nullable().optional(),
+  jsBytes: z.number().nullable().optional(),
+  cssBytes: z.number().nullable().optional(),
+  imageBytes: z.number().nullable().optional(),
+  totalTransferBytes: z.number().nullable().optional(),
+  requestCount: z.number().nullable().optional(),
+  sslExpiresAt: z.string().nullable().optional(),
+  sslIssuer: z.string().nullable().optional(),
+  redirectChain: z.array(z.string()).optional(),
+  headings: z.array(CrawledHeadingSchema).optional(),
+  faviconUrl: z.string().nullable().optional(),
+  heavyImages: z.array(CrawledImageEvidenceSchema).optional(),
+  links: z.array(CrawledLinkEvidenceSchema).optional(),
 });
 
 /* ---------- Analysis ---------- */
@@ -223,6 +261,37 @@ export const PageSnapshotSchema = z.object({
   h2: z.array(z.string()),
   wordCount: z.number().int().min(0),
   statusCode: z.number().int().min(0),
+
+  isHttps: z.boolean().optional(),
+  redirectCount: z.number().int().optional(),
+  canonical: z.string().nullable().optional(),
+  metaRobots: z.string().nullable().optional(),
+  viewportMeta: z.string().nullable().optional(),
+  ogTags: z.record(z.string()).optional(),
+  h3: z.array(z.string()).optional(),
+  images: z.array(CrawledImageSchema).optional(),
+  internalLinkCount: z.number().int().optional(),
+  externalLinkCount: z.number().int().optional(),
+  jsonLdCount: z.number().int().optional(),
+  robotsTxt: z.string().nullable().optional(),
+  hasSitemap: z.boolean().optional(),
+  crawlDurationMs: z.number().optional(),
+  screenshotDesktopUrl: z.string().optional(),
+  screenshotMobileUrl: z.string().optional(),
+  ttfbMs: z.number().nullable().optional(),
+  htmlBytes: z.number().nullable().optional(),
+  jsBytes: z.number().nullable().optional(),
+  cssBytes: z.number().nullable().optional(),
+  imageBytes: z.number().nullable().optional(),
+  totalTransferBytes: z.number().nullable().optional(),
+  requestCount: z.number().nullable().optional(),
+  sslExpiresAt: z.string().nullable().optional(),
+  sslIssuer: z.string().nullable().optional(),
+  redirectChain: z.array(z.string()).optional(),
+  headings: z.array(CrawledHeadingSchema).optional(),
+  faviconUrl: z.string().nullable().optional(),
+  heavyImages: z.array(CrawledImageEvidenceSchema).optional(),
+  links: z.array(CrawledLinkEvidenceSchema).optional(),
 });
 
 export const AuditPollResponseSchema = z.object({

@@ -391,11 +391,17 @@ export function Hero() {
             </span>
           </h1>
 
-          <p className="mb-9 max-w-xl text-[16px] leading-relaxed text-[#a1a1aa] sm:text-[18px]">
-            Rostify checks what Google and AI assistants say about your brand
-            every day, and shows you which pages to fix so they mention you
-            more.
-          </p>
+          <div className="relative mb-9 max-w-2xl overflow-hidden rounded-2xl border border-white/25 bg-[#131313]/55 px-5 py-4 shadow-[inset_0_1px_0_0_rgba(255,255,255,0.28),0_12px_36px_rgba(0,0,0,0.55)] backdrop-blur-xl backdrop-saturate-150 sm:px-7 sm:py-5">
+            <div
+              aria-hidden
+              className="hero-glass-sheen pointer-events-none absolute inset-y-0 left-0 w-1/2 bg-gradient-to-r from-transparent via-white/15 to-transparent"
+            />
+            <p className="relative z-10 text-[16px] leading-relaxed text-[#f4f4f5] sm:text-[18px]">
+              Rostify checks what Google and AI assistants say about your brand
+              every day, and shows you which pages to fix so they mention you
+              more.
+            </p>
+          </div>
 
           <div className="flex w-full max-w-md flex-col items-center justify-center gap-3.5 sm:flex-row">
             <a

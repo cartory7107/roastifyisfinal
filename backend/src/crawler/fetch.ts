@@ -2,6 +2,7 @@ import type { CrawlData } from "@rostify/shared";
 import { load } from "cheerio";
 
 import { saveScreenshot } from "../lib/files.js";
+import { collectFetchEvidence, getSslInfo } from "../lib/crawl-evidence.js";
 import { decodeDataUri, psiSnapshot } from "../lib/psi.js";
 import { CrawlDataSchema } from "../lib/schemas.js";
 import { CrawlError } from "./errors.js";
@@ -32,6 +33,8 @@ const DESKTOP_UA =
  */
 const MSHOTS_BASE = "https://s.wordpress.com/mshots/v1";
 const MSHOTS_MIN_BYTES = 8_000; // below this it is the "generating" placeholder
+const MSHOTS_MAX_ATTEMPTS = 5;
+const MSHOTS_RETRY_DELAY_MS = 2_500;
 
 export type FetchCrawlOptions = {
   auditId: string;
@@ -182,10 +185,14 @@ async function fetchPage(url: string): Promise<{
   response: Response;
   finalUrl: string;
   redirects: number;
+  chain: string[];
+  ttfbMs: number;
 }> {
   let current = url;
+  const chain: string[] = [url];
 
   for (let hop = 0; hop <= MAX_REDIRECTS; hop += 1) {
+    const hopStartedAt = Date.now();
     let response: Response;
     try {
       response = await fetch(current, {
@@ -202,19 +209,22 @@ async function fetchPage(url: string): Promise<{
       throw new CrawlError(`Failed to load ${url}`, url, err);
     }
 
+    const ttfbMs = Date.now() - hopStartedAt;
+
     if (response.status >= 300 && response.status < 400) {
       const location = response.headers.get("location");
       await response.body?.cancel().catch(() => undefined);
 
       if (location === null) {
-        return { response, finalUrl: current, redirects: hop };
+        return { response, finalUrl: current, redirects: hop, chain, ttfbMs };
       }
 
       current = new URL(location, current).toString();
+      if (chain[chain.length - 1] !== current) chain.push(current);
       continue;
     }
 
-    return { response, finalUrl: current, redirects: hop };
+    return { response, finalUrl: current, redirects: hop, chain, ttfbMs };
   }
 
   throw new CrawlError(`Too many redirects for ${url}`, url);
@@ -333,16 +343,25 @@ async function mshotsScreenshot(
 ): Promise<{ bytes: Buffer; mimeType: string } | null> {
   const endpoint = `${MSHOTS_BASE}/${encodeURIComponent(url)}?w=${width}&h=${height}`;
 
-  for (let attempt = 0; attempt < 3; attempt += 1) {
+  for (let attempt = 0; attempt < MSHOTS_MAX_ATTEMPTS; attempt += 1) {
     try {
       const response = await fetch(endpoint, {
+        redirect: "follow",
         signal: AbortSignal.timeout(15_000),
       });
 
       const mimeType = response.headers.get("content-type") ?? "image/jpeg";
       if (response.ok && mimeType.startsWith("image/")) {
         const bytes = Buffer.from(await response.arrayBuffer());
-        if (bytes.length > MSHOTS_MIN_BYTES) {
+        // mShots answers the first request for an uncached URL with a
+        // "Generating Preview..." placeholder (a dark image with the WordPress
+        // logo, served from `/mshots/v1/default`). Saving that as the site
+        // screenshot is wrong, so keep polling until the real capture arrives.
+        const isPlaceholder =
+          response.url.includes("/mshots/v1/default") ||
+          mimeType === "image/gif" ||
+          bytes.length <= MSHOTS_MIN_BYTES;
+        if (!isPlaceholder) {
           return { bytes, mimeType };
         }
       }
@@ -350,7 +369,9 @@ async function mshotsScreenshot(
       // Retry below; a cold mShots render can be slow.
     }
 
-    await sleep(2_500);
+    if (attempt < MSHOTS_MAX_ATTEMPTS - 1) {
+      await sleep(MSHOTS_RETRY_DELAY_MS);
+    }
   }
 
   return null;
@@ -426,7 +447,7 @@ export async function crawlUrl(
   const label = sanitizeLabel(options.label ?? new URL(url).hostname);
   const startedAt = Date.now();
 
-  const { response, finalUrl, redirects } = await fetchPage(url);
+  const { response, finalUrl, redirects, chain, ttfbMs } = await fetchPage(url);
 
   let html: string;
   try {
@@ -435,10 +456,15 @@ export async function crawlUrl(
     throw new CrawlError(`Failed to read ${finalUrl}`, finalUrl, err);
   }
 
+  const htmlBytes = Buffer.byteLength(html, "utf8");
   const snapshot = parseHtml(html, finalUrl);
   const origin = new URL(finalUrl).origin;
 
-  const robotsTxt = await fetchText(new URL("/robots.txt", finalUrl).href);
+  const [robotsTxt, evidence, ssl] = await Promise.all([
+    fetchText(new URL("/robots.txt", finalUrl).href),
+    collectFetchEvidence(html, finalUrl).catch(() => null),
+    getSslInfo(finalUrl),
+  ]);
   const sitemapXml = await fetchText(firstSitemapUrl(robotsTxt, origin));
 
   const screenshots =
@@ -486,7 +512,28 @@ export async function crawlUrl(
 
     crawledAt: new Date().toISOString(),
     crawlDurationMs: Date.now() - startedAt,
+
+    ttfbMs,
+    htmlBytes,
+    jsBytes: evidence?.jsBytes ?? null,
+    cssBytes: evidence?.cssBytes ?? null,
+    imageBytes: evidence?.imageBytes ?? null,
+    totalTransferBytes:
+      evidence === null
+        ? htmlBytes
+        : htmlBytes +
+          (evidence.jsBytes ?? 0) +
+          (evidence.cssBytes ?? 0) +
+          (evidence.imageBytes ?? 0),
+    requestCount: evidence === null ? null : evidence.resourceCount + 1,
+    sslExpiresAt: ssl.expiresAt,
+    sslIssuer: ssl.issuer,
+    redirectChain: chain,
+    headings: evidence?.headings ?? [],
+    faviconUrl: evidence?.faviconUrl ?? null,
+    heavyImages: evidence?.heavyImages ?? [],
+    links: evidence?.links ?? [],
   };
 
-  return CrawlDataSchema.parse(data);
+  return CrawlDataSchema.parse(data) as CrawlData;
 }

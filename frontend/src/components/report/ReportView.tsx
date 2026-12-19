@@ -29,10 +29,22 @@ import { CategoryDetail, Stat } from "./CategoryDetail";
 import { DownloadPdfButton } from "./DownloadPdfButton";
 import { CategoryScore } from "./CategoryScore";
 import { FindingCard } from "./FindingCard";
+import { LiveInspector } from "./LiveInspector";
 import { PrioritiesList } from "./PrioritiesList";
+import {
+  AiBotVisibilitySection,
+  AssetBloatSection,
+  CrawlProofSection,
+  FoldTestSection,
+  SerpSocialPreviewSection,
+  ShareBadgeSection,
+  VisibilityLeakSection,
+  XRaySection,
+} from "./ReportProofSections";
 import { GradeBadge, ScoreGauge } from "./ScoreGauge";
 import { ScreenshotCompare } from "./ScreenshotCompare";
 import { SectionCard } from "./SectionCard";
+import { FixPackSection, SolutionEngineSection } from "./SolutionEngineSection";
 
 type ReportViewProps = {
   auditId: string;
@@ -479,6 +491,17 @@ export function ReportView({
         <PrioritiesList priorities={priorities} />
       </SectionCard>
 
+      {/* ---------- Zero-AI solution engine + score simulator ---------- */}
+      <SolutionEngineSection
+        report={report}
+        page={page}
+        uiux={uiux}
+        auditId={auditId}
+      />
+
+      {/* ---------- One-click copy-paste fix pack ---------- */}
+      <FixPackSection page={page} url={page?.url || report.meta.url} />
+
       {/* ---------- Category detail ---------- */}
       {CATEGORY_ORDER.map((key, index) => {
         const analysis = report.category_scores[key];
@@ -545,6 +568,30 @@ export function ReportView({
         )}
       </SectionCard>
 
+      {/* ---------- AI bot visibility ---------- */}
+      <AiBotVisibilitySection report={report} page={page} />
+
+      {/* ---------- Google SERP + social share preview ---------- */}
+      <SerpSocialPreviewSection page={page} />
+
+      {/* ---------- Visibility leak estimator ---------- */}
+      <VisibilityLeakSection report={report} page={page} />
+
+      {/* ---------- Heading & link X-ray ---------- */}
+      <XRaySection page={page} />
+
+      {/* ---------- Crawl proof + raw evidence drawer ---------- */}
+      <CrawlProofSection page={page} report={report} />
+
+      {/* ---------- Above-the-fold test ---------- */}
+      <FoldTestSection page={page} report={report} />
+
+      {/* ---------- Image & asset bloat detector ---------- */}
+      <AssetBloatSection page={page} />
+
+      {/* ---------- Shareable verified score badge ---------- */}
+      <ShareBadgeSection report={report} auditId={auditId} page={page} />
+
       {/* ---------- Methodology ---------- */}
       <SectionCard
         id="methodology"
@@ -598,6 +645,9 @@ export function ReportView({
           {report.meta.url}
         </p>
       </SectionCard>
+
+      {/* ---------- Live browser inspector (floating window) ---------- */}
+      <LiveInspector url={page?.url || report.meta.url} />
     </article>
   );
 }

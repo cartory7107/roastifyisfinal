@@ -29,6 +29,36 @@ export type CrawledImage = {
   alt: string | null;
 };
 
+/** Deterministic per-image evidence for the Asset Bloat Detector. */
+export type CrawledImageEvidence = {
+  src: string;
+  alt: string | null;
+  /** Response byte size when the crawler could measure it, otherwise null. */
+  bytes: number | null;
+  /** Natural (rendered) pixel dimensions when known. */
+  width: number | null;
+  height: number | null;
+  /** True when the markup declares width/height (or an aspect ratio) to prevent CLS. */
+  hasDimensions: boolean;
+};
+
+/** One probed link of the page for the Heading & Link X-Ray map. */
+export type CrawledLinkEvidence = {
+  href: string;
+  kind: "internal" | "external";
+  /** HTTP status from probing, null when the link was not probed. */
+  status: number | null;
+  broken: boolean;
+  /** Short anchor text, empty when the link has no visible text. */
+  text: string;
+};
+
+/** One heading in DOM order (used to detect skipped levels like H1 → H4). */
+export type CrawledHeading = {
+  level: number;
+  text: string;
+};
+
 export type CrawlData = {
   url: string;
   finalUrl: string;
@@ -66,6 +96,25 @@ export type CrawlData = {
 
   crawledAt: string;
   crawlDurationMs: number;
+
+  /* ---------- Optional crawl evidence (additive, for report proofs) ---------- */
+  /** Time to first byte of the final document response, ms. */
+  ttfbMs?: number | null;
+  htmlBytes?: number | null;
+  jsBytes?: number | null;
+  cssBytes?: number | null;
+  imageBytes?: number | null;
+  totalTransferBytes?: number | null;
+  requestCount?: number | null;
+  /** ISO date the HTTPS certificate expires (null when not HTTPS / unavailable). */
+  sslExpiresAt?: string | null;
+  sslIssuer?: string | null;
+  /** Every URL in the redirect chain from the submitted URL to the final URL. */
+  redirectChain?: string[];
+  headings?: CrawledHeading[];
+  faviconUrl?: string | null;
+  heavyImages?: CrawledImageEvidence[];
+  links?: CrawledLinkEvidence[];
 };
 
 /* ---------- Analysis contract ---------- */
@@ -221,6 +270,38 @@ export type PageSnapshot = {
   h2: string[];
   wordCount: number;
   statusCode: number;
+  isHttps?: boolean;
+  redirectCount?: number;
+  canonical?: string | null;
+  metaRobots?: string | null;
+  viewportMeta?: string | null;
+  ogTags?: Record<string, string>;
+  h3?: string[];
+  images?: { src: string; alt: string | null }[];
+  internalLinkCount?: number;
+  externalLinkCount?: number;
+  jsonLdCount?: number;
+  robotsTxt?: string | null;
+  hasSitemap?: boolean;
+  crawlDurationMs?: number;
+  screenshotDesktopUrl?: string;
+  screenshotMobileUrl?: string;
+
+  /* ---------- Optional crawl evidence (additive, for report proofs) ---------- */
+  ttfbMs?: number | null;
+  htmlBytes?: number | null;
+  jsBytes?: number | null;
+  cssBytes?: number | null;
+  imageBytes?: number | null;
+  totalTransferBytes?: number | null;
+  requestCount?: number | null;
+  sslExpiresAt?: string | null;
+  sslIssuer?: string | null;
+  redirectChain?: string[];
+  headings?: CrawledHeading[];
+  faviconUrl?: string | null;
+  heavyImages?: CrawledImageEvidence[];
+  links?: CrawledLinkEvidence[];
 };
 
 export type AuditPollResponse = {

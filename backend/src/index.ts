@@ -8,6 +8,7 @@ import rateLimit from "@fastify/rate-limit";
 import { auditRoutes } from "./routes/audit.js";
 import { fileRoutes } from "./routes/files.js";
 import { healthRoutes } from "./routes/health.js";
+import { inspectorRoutes } from "./routes/inspector.js";
 import {
   allowedOrigins,
   assertBootConfig,
@@ -57,6 +58,7 @@ export async function buildServer(): Promise<FastifyInstance> {
   await app.register(healthRoutes);
   await app.register(fileRoutes);
   await app.register(auditRoutes);
+  await app.register(inspectorRoutes);
 
   return app;
 }

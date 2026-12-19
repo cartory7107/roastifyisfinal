@@ -68,6 +68,20 @@ body:has(.landing-page) {
   background-color: #131313;
 }
 
+@keyframes glass-sheen {
+  0% {
+    transform: translateX(-120%) skewX(-18deg);
+  }
+  45%,
+  100% {
+    transform: translateX(220%) skewX(-18deg);
+  }
+}
+
+.hero-glass-sheen {
+  animation: glass-sheen 5.5s ease-in-out infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;

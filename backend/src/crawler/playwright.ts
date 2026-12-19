@@ -3,7 +3,16 @@ import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { chromium, type Request, type Response } from "playwright";
-import type { CrawlData } from "@rostify/shared";
+import pLimit from "p-limit";
+import type {
+  CrawlData,
+  CrawledImageEvidence,
+  CrawledLinkEvidence,
+} from "@rostify/shared";
+import {
+  getSslInfo,
+  probeLinkStatus,
+} from "../lib/crawl-evidence.js";
 import { CrawlDataSchema } from "../lib/schemas.js";
 import {
   getMissingPocketBaseKeys,
@@ -98,6 +107,124 @@ function countRedirects(response: Response | null): number {
   }
 
   return hops;
+}
+
+/** Every URL in the redirect chain, from the submitted URL to the final one. */
+function redirectChainOf(response: Response | null): string[] {
+  const chain: string[] = [];
+  let request: Request | null = response?.request() ?? null;
+  while (request) {
+    chain.unshift(request.url());
+    request = request.redirectedFrom();
+  }
+  return chain;
+}
+
+type PageExtraEvidence = {
+  headings: { level: number; text: string }[];
+  images: {
+    src: string;
+    alt: string | null;
+    width: number | null;
+    height: number | null;
+    hasDimensions: boolean;
+  }[];
+  links: { href: string; kind: "internal" | "external"; text: string }[];
+  faviconUrl: string | null;
+  ttfbMs: number | null;
+};
+
+/** Runtime DOM evidence for the report (headings tree, images, links, timing). */
+async function captureExtraEvidence(
+  page: import("playwright").Page,
+): Promise<PageExtraEvidence> {
+  return page.evaluate(() => {
+    const compact = (value: string | null | undefined): string =>
+      (value ?? "").replace(/\s+/g, " ").trim();
+
+    const headings = Array.from(
+      document.querySelectorAll("h1, h2, h3, h4, h5, h6"),
+    )
+      .slice(0, 80)
+      .map((el) => ({
+        level: Number(el.tagName.replace(/^H/i, "")) || 1,
+        text: compact(el.textContent).slice(0, 180),
+      }))
+      .filter((heading) => heading.text !== "");
+
+    const images = Array.from(document.querySelectorAll("img"))
+      .map((img) => {
+        const raw = img.currentSrc || img.src || "";
+        const widthAttr = img.getAttribute("width");
+        const heightAttr = img.getAttribute("height");
+        return {
+          src: raw,
+          alt: img.alt.trim() === "" ? null : img.alt.trim(),
+          width: img.naturalWidth > 0 ? img.naturalWidth : null,
+          height: img.naturalHeight > 0 ? img.naturalHeight : null,
+          hasDimensions:
+            widthAttr !== null &&
+            widthAttr.trim() !== "" &&
+            heightAttr !== null &&
+            heightAttr.trim() !== "",
+        };
+      })
+      .filter((img) => img.src.startsWith("http"))
+      .slice(0, 60);
+
+    const links: {
+      href: string;
+      kind: "internal" | "external";
+      text: string;
+    }[] = [];
+    const seen = new Set<string>();
+    document.querySelectorAll<HTMLAnchorElement>("a[href]").forEach((anchor) => {
+      if (links.length >= 40) return;
+      try {
+        const resolved = new URL(anchor.href, document.baseURI);
+        if (resolved.protocol !== "http:" && resolved.protocol !== "https:") {
+          return;
+        }
+        resolved.hash = "";
+        const href = resolved.href;
+        if (seen.has(href)) return;
+        seen.add(href);
+        links.push({
+          href,
+          kind: resolved.origin === location.origin ? "internal" : "external",
+          text: compact(anchor.textContent).slice(0, 90),
+        });
+      } catch {
+        // Ignore unparseable hrefs.
+      }
+    });
+
+    const iconHref =
+      document.querySelector<HTMLLinkElement>('link[rel~="icon"]')?.href ??
+      document.querySelector<HTMLLinkElement>('link[rel="apple-touch-icon"]')
+        ?.href ??
+      null;
+
+    let ttfbMs: number | null = null;
+    try {
+      const nav = performance.getEntriesByType(
+        "navigation",
+      )[0] as PerformanceNavigationTiming | undefined;
+      if (nav && nav.responseStart > 0) {
+        ttfbMs = Math.round(nav.responseStart);
+      }
+    } catch {
+      // Navigation timing unavailable.
+    }
+
+    return {
+      headings,
+      images,
+      links,
+      faviconUrl: iconHref && iconHref.startsWith("http") ? iconHref : null,
+      ttfbMs,
+    };
+  });
 }
 
 /** GET a text file with the 3x exponential retry required by the spec. */
@@ -264,6 +391,27 @@ async function storeScreenshot(
   return filePath;
 }
 
+/** Probe the first 12 collected links with bounded concurrency. */
+async function probeLinks(
+  rows: { href: string; kind: "internal" | "external"; text: string }[],
+): Promise<CrawledLinkEvidence[]> {
+  const limit = pLimit(5);
+  const toProbe = rows.slice(0, 12);
+  const statuses = await Promise.all(
+    toProbe.map((row) => limit(() => probeLinkStatus(row.href))),
+  );
+  return rows.map((row, index) => {
+    const status = index < statuses.length ? (statuses[index] ?? null) : null;
+    return {
+      href: row.href,
+      kind: row.kind,
+      status,
+      broken: status !== null && status >= 400,
+      text: row.text,
+    };
+  });
+}
+
 export async function crawlUrl(
   inputUrl: string,
   options: CrawlOptions = {},
@@ -298,6 +446,22 @@ export async function crawlUrl(
       content: "globalThis.__name = globalThis.__name || ((fn) => fn);",
     });
 
+    // Network evidence: response byte sizes by URL and by resource type.
+    const resourceBytes = new Map<string, number>();
+    const networkTotals = { js: 0, css: 0, image: 0, requests: 0 };
+    page.on("response", (res) => {
+      networkTotals.requests += 1;
+      const raw = res.headers()["content-length"];
+      if (raw === undefined) return;
+      const len = Number(raw);
+      if (!Number.isFinite(len) || len <= 0) return;
+      resourceBytes.set(res.url(), len);
+      const type = res.request().resourceType();
+      if (type === "script") networkTotals.js += len;
+      else if (type === "stylesheet") networkTotals.css += len;
+      else if (type === "image") networkTotals.image += len;
+    });
+
     let response: Response | null;
     try {
       response = await page.goto(url, {
@@ -314,6 +478,47 @@ export async function crawlUrl(
 
     const snapshot = await captureSnapshot(page);
     const finalUrl = page.url();
+
+    // Evidence for the report proofs (never allowed to fail the crawl).
+    const extra = await captureExtraEvidence(page).catch(() => null);
+    let htmlBytes: number | null = null;
+    if (response !== null) {
+      const len = response.headers()["content-length"];
+      const parsedLen = len === undefined ? null : Number(len);
+      if (parsedLen !== null && Number.isFinite(parsedLen) && parsedLen > 0) {
+        htmlBytes = parsedLen;
+      } else {
+        htmlBytes = await response
+          .text()
+          .then((text) => Buffer.byteLength(text, "utf8"))
+          .catch(() => null);
+      }
+    }
+    const ssl = await getSslInfo(finalUrl).catch(() => ({
+      expiresAt: null,
+      issuer: null,
+      daysRemaining: null,
+    }));
+    const links = await probeLinks(extra?.links ?? []).catch(
+      () => [] as CrawledLinkEvidence[],
+    );
+    const heavyImages: CrawledImageEvidence[] = (extra?.images ?? [])
+      .map((img) => ({
+        src: img.src,
+        alt: img.alt,
+        bytes: resourceBytes.get(img.src) ?? null,
+        width: img.width,
+        height: img.height,
+        hasDimensions: img.hasDimensions,
+      }))
+      .sort((a, b) => (b.bytes ?? -1) - (a.bytes ?? -1))
+      .slice(0, 24);
+    const faviconUrl =
+      extra?.faviconUrl ?? `${new URL(finalUrl).origin}/favicon.ico`;
+    const redirectChain = redirectChainOf(response);
+    if (redirectChain.length > 0 && redirectChain[0] !== url) {
+      redirectChain.unshift(url);
+    }
 
     const robotsTxt = await fetchText(new URL("/robots.txt", finalUrl).href);
     const sitemapXml = await fetchText(
@@ -391,9 +596,30 @@ export async function crawlUrl(
 
       crawledAt: new Date().toISOString(),
       crawlDurationMs: Date.now() - startedAt,
+
+      ttfbMs: extra?.ttfbMs ?? null,
+      htmlBytes,
+      jsBytes: networkTotals.requests === 0 ? null : networkTotals.js,
+      cssBytes: networkTotals.requests === 0 ? null : networkTotals.css,
+      imageBytes: networkTotals.requests === 0 ? null : networkTotals.image,
+      totalTransferBytes:
+        networkTotals.requests === 0
+          ? htmlBytes
+          : (htmlBytes ?? 0) +
+            networkTotals.js +
+            networkTotals.css +
+            networkTotals.image,
+      requestCount: networkTotals.requests === 0 ? null : networkTotals.requests,
+      sslExpiresAt: ssl.expiresAt,
+      sslIssuer: ssl.issuer,
+      redirectChain,
+      headings: extra?.headings ?? [],
+      faviconUrl,
+      heavyImages,
+      links,
     };
 
-    return CrawlDataSchema.parse(data);
+    return CrawlDataSchema.parse(data) as CrawlData;
   } finally {
     await browser.close().catch(() => undefined);
   }

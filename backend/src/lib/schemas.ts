@@ -31,6 +31,28 @@ export const GradeSchema = z.enum(["A+", "A", "B", "C", "D", "F"]);
 
 /* ---------- Crawl ---------- */
 
+export const CrawledImageEvidenceSchema = z.object({
+  src: z.string(),
+  alt: z.string().nullable(),
+  bytes: z.number().nullable().optional(),
+  width: z.number().nullable().optional(),
+  height: z.number().nullable().optional(),
+  hasDimensions: z.boolean().optional(),
+});
+
+export const CrawledLinkEvidenceSchema = z.object({
+  href: z.string(),
+  kind: z.enum(["internal", "external"]),
+  status: z.number().nullable().optional(),
+  broken: z.boolean().optional(),
+  text: z.string().optional(),
+});
+
+export const CrawledHeadingSchema = z.object({
+  level: z.number().int(),
+  text: z.string(),
+});
+
 export const CrawlDataSchema = z.object({
   url: z.string(),
   finalUrl: z.string(),
@@ -68,6 +90,22 @@ export const CrawlDataSchema = z.object({
 
   crawledAt: z.string(),
   crawlDurationMs: z.number().int().min(0),
+
+  // Optional crawl evidence (additive; older stored rows remain valid).
+  ttfbMs: z.number().nullable().optional(),
+  htmlBytes: z.number().nullable().optional(),
+  jsBytes: z.number().nullable().optional(),
+  cssBytes: z.number().nullable().optional(),
+  imageBytes: z.number().nullable().optional(),
+  totalTransferBytes: z.number().nullable().optional(),
+  requestCount: z.number().nullable().optional(),
+  sslExpiresAt: z.string().nullable().optional(),
+  sslIssuer: z.string().nullable().optional(),
+  redirectChain: z.array(z.string()).optional(),
+  headings: z.array(CrawledHeadingSchema).optional(),
+  faviconUrl: z.string().nullable().optional(),
+  heavyImages: z.array(CrawledImageEvidenceSchema).optional(),
+  links: z.array(CrawledLinkEvidenceSchema).optional(),
 });
 
 export const BrokenLinkSchema = z.object({
