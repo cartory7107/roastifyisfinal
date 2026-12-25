@@ -29,7 +29,6 @@ import { CategoryDetail, Stat } from "./CategoryDetail";
 import { DownloadPdfButton } from "./DownloadPdfButton";
 import { CategoryScore } from "./CategoryScore";
 import { FindingCard } from "./FindingCard";
-import { LiveInspector } from "./LiveInspector";
 import { PrioritiesList } from "./PrioritiesList";
 import {
   AiBotVisibilitySection,
@@ -649,7 +648,6 @@ export function ReportView({
       </SectionCard>
 
       {/* ---------- Live browser inspector (floating window) ---------- */}
-      <LiveInspector url={page?.url || report.meta.url} />
     </article>
   );
 }
