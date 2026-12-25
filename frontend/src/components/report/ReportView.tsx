@@ -503,7 +503,9 @@ export function ReportView({
       <FixPackSection page={page} url={page?.url || report.meta.url} />
 
       {/* ---------- Category detail ---------- */}
-      {CATEGORY_ORDER.map((key, index) => {
+      {CATEGORY_ORDER.filter(
+        (key) => key !== "performance" && key !== "offpage",
+      ).map((key, index) => {
         const analysis = report.category_scores[key];
         const meta = CATEGORY_META[key];
         return (
