@@ -7,6 +7,7 @@ import type {
   CrawledImageEvidence,
   CrawledLinkEvidence,
 } from "@rostify/shared";
+import { fetchPublic } from "./url-guard.js";
 
 /**
  * Deterministic, zero-AI crawl evidence collector used by the report proofs
@@ -130,9 +131,8 @@ export function getSslInfo(url: string): Promise<SslInfo> {
  */
 export async function probeSize(url: string): Promise<number | null> {
   try {
-    const head = await fetch(url, {
+    const head = await fetchPublic(url, {
       method: "HEAD",
-      redirect: "follow",
       headers: { "user-agent": USER_AGENT, accept: "*/*" },
       signal: AbortSignal.timeout(PROBE_TIMEOUT_MS),
     });
@@ -147,9 +147,8 @@ export async function probeSize(url: string): Promise<number | null> {
   }
 
   try {
-    const get = await fetch(url, {
+    const get = await fetchPublic(url, {
       method: "GET",
-      redirect: "follow",
       headers: {
         "user-agent": USER_AGENT,
         accept: "*/*",
@@ -183,9 +182,8 @@ export async function probeSize(url: string): Promise<number | null> {
 export async function probeLinkStatus(url: string): Promise<number | null> {
   const attempt = async (method: "HEAD" | "GET"): Promise<number | null> => {
     try {
-      const response = await fetch(url, {
+      const response = await fetchPublic(url, {
         method,
-        redirect: "follow",
         headers: { "user-agent": USER_AGENT, accept: "text/html,*/*" },
         signal: AbortSignal.timeout(PROBE_TIMEOUT_MS),
       });

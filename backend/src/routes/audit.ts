@@ -72,7 +72,14 @@ export const auditRoutes: FastifyPluginAsync = async (app) => {
     },
   );
 
-  app.get("/audit/:id", async (request, reply) => {
+  app.get(
+    "/audit/:id",
+    {
+      config: {
+        rateLimit: { max: 120, timeWindow: "1 minute" },
+      },
+    },
+    async (request, reply) => {
     if (!storeConfigured()) {
       return reply.code(503).send({ error: NOT_CONFIGURED });
     }

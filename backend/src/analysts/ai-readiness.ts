@@ -2,6 +2,7 @@ import type { CategoryAnalysis, CrawlData, Finding } from "@rostify/shared";
 import { sortBySeverity } from "../lib/findings.js";
 import { robotsParser } from "../lib/robots.js";
 import { aiReadinessScore, type AiReadinessFacts } from "../lib/scoring.js";
+import { fetchPublic } from "../lib/url-guard.js";
 
 const AI_BOTS = [
   "GPTBot",
@@ -82,9 +83,8 @@ async function fetchLlmsTxt(origin: string): Promise<LlmsTxtResult> {
   const url = `${origin}/llms.txt`;
 
   try {
-    const response = await fetch(url, {
+    const response = await fetchPublic(url, {
       headers: { "user-agent": USER_AGENT, accept: "text/plain,*/*" },
-      redirect: "follow",
       signal: AbortSignal.timeout(LLMS_TXT_TIMEOUT_MS),
     });
     const contentType = response.headers.get("content-type");

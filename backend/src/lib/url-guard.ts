@@ -167,3 +167,39 @@ export async function assertPublicUrl(
 
   return parsed;
 }
+
+const MAX_PUBLIC_REDIRECTS = 5;
+
+/**
+ * Fetch a URL while validating both the initial target and every 3xx redirect
+ * Location header against `assertPublicUrl`, preventing redirect-based SSRF.
+ */
+export async function fetchPublic(
+  rawUrl: string,
+  init: Omit<RequestInit, "redirect"> = {},
+  options: UrlGuardOptions = {},
+): Promise<Response> {
+  let current = (await assertPublicUrl(rawUrl, options)).toString();
+
+  for (let hop = 0; hop <= MAX_PUBLIC_REDIRECTS; hop += 1) {
+    const response = await fetch(current, {
+      ...init,
+      redirect: "manual",
+    });
+
+    if (response.status >= 300 && response.status < 400) {
+      const location = response.headers.get("location");
+      await response.body?.cancel().catch(() => undefined);
+      if (location === null || location.trim() === "") {
+        return response;
+      }
+      const next = new URL(location, current).toString();
+      current = (await assertPublicUrl(next, options)).toString();
+      continue;
+    }
+
+    return response;
+  }
+
+  throw new BlockedUrlError("Too many redirects.");
+}

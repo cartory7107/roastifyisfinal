@@ -3,7 +3,7 @@ import type { ServerResponse } from "node:http";
 import { chromium, type Browser, type Page } from "playwright";
 
 import { allowedOrigins } from "../lib/env.js";
-import { assertPublicUrl, BlockedUrlError } from "../lib/url-guard.js";
+import { assertPublicUrl, BlockedUrlError, fetchPublic } from "../lib/url-guard.js";
 
 /**
  * Live Browser Inspector (SSE).
@@ -89,8 +89,7 @@ async function probeText(
   url: string,
 ): Promise<{ ok: boolean; status: number | null; body: string }> {
   try {
-    const response = await fetch(url, {
-      redirect: "follow",
+    const response = await fetchPublic(url, {
       headers: { "user-agent": DESKTOP_UA, accept: "text/plain,*/*" },
       signal: AbortSignal.timeout(5_000),
     });
@@ -254,7 +253,14 @@ async function readFacts(page: Page): Promise<PageFacts> {
 }
 
 export const inspectorRoutes: FastifyPluginAsync = async (app) => {
-  app.get("/inspector/stream", async (request, reply) => {
+  app.get(
+    "/inspector/stream",
+    {
+      config: {
+        rateLimit: { max: 10, timeWindow: "1 minute" },
+      },
+    },
+    async (request, reply) => {
     const query = (request.query ?? {}) as InspectorQuery;
     const rawUrl = typeof query.url === "string" ? query.url.trim() : "";
 
@@ -334,6 +340,19 @@ export const inspectorRoutes: FastifyPluginAsync = async (app) => {
             },
       );
       const page = await context.newPage();
+      // Block redirects or subresource requests targeting private/internal hosts.
+      await page.route("**/*", async (route) => {
+        const reqUrl = route.request().url();
+        if (reqUrl.startsWith("http://") || reqUrl.startsWith("https://")) {
+          try {
+            await assertPublicUrl(reqUrl);
+          } catch {
+            await route.abort("blockedbyclient");
+            return;
+          }
+        }
+        await route.continue();
+      });
       // tsx/esbuild injects `__name(...)` into serialized callbacks; without this
       // shim `page.evaluate` throws "__name is not defined" inside the browser.
       await page.addInitScript({

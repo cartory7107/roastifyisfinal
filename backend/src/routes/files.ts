@@ -10,7 +10,14 @@ import { readFile } from "../lib/files.js";
  * from this API instead of PocketBase.
  */
 export const fileRoutes: FastifyPluginAsync = async (app) => {
-  app.get("/files/:auditId/:filename", async (request, reply) => {
+  app.get(
+    "/files/:auditId/:filename",
+    {
+      config: {
+        rateLimit: { max: 120, timeWindow: "1 minute" },
+      },
+    },
+    async (request, reply) => {
     if (!hasDatabase) {
       return reply.code(404).send({ error: "Not found." });
     }

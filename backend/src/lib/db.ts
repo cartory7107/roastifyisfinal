@@ -39,9 +39,11 @@ export function getPool(): pg.Pool {
   }
 
   if (pool === null) {
+    const rejectUnauthorized =
+      process.env.PGSSL_REJECT_UNAUTHORIZED?.trim().toLowerCase() !== "false";
     pool = new pg.Pool({
       connectionString: CONNECTION_STRING,
-      ssl: needsSsl(CONNECTION_STRING) ? { rejectUnauthorized: false } : undefined,
+      ssl: needsSsl(CONNECTION_STRING) ? { rejectUnauthorized } : undefined,
       max: Number(process.env.PG_POOL_MAX ?? 5),
       idleTimeoutMillis: 30_000,
       connectionTimeoutMillis: 15_000,

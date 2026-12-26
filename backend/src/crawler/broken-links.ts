@@ -1,5 +1,7 @@
 import pLimit from "p-limit";
 
+import { fetchPublic } from "../lib/url-guard.js";
+
 export type BrokenLink = {
   url: string;
   /** HTTP status of the last response, or `null` when the request failed entirely. */
@@ -21,9 +23,8 @@ async function request(
   method: "HEAD" | "GET",
 ): Promise<Probe> {
   try {
-    const response = await fetch(url, {
+    const response = await fetchPublic(url, {
       method,
-      redirect: "follow",
       headers: { "user-agent": USER_AGENT, accept: "text/html,*/*" },
       signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
     });

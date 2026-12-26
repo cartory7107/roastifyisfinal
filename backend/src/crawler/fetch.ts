@@ -5,6 +5,7 @@ import { saveScreenshot } from "../lib/files.js";
 import { collectFetchEvidence, getSslInfo } from "../lib/crawl-evidence.js";
 import { decodeDataUri, psiSnapshot } from "../lib/psi.js";
 import { CrawlDataSchema } from "../lib/schemas.js";
+import { assertPublicUrl } from "../lib/url-guard.js";
 import { CrawlError } from "./errors.js";
 
 /**
@@ -220,6 +221,7 @@ async function fetchPage(url: string): Promise<{
       }
 
       current = new URL(location, current).toString();
+      await assertPublicUrl(current);
       if (chain[chain.length - 1] !== current) chain.push(current);
       continue;
     }

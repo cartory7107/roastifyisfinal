@@ -16,7 +16,7 @@ export const healthRoutes: FastifyPluginAsync = async (app) => {
     timestamp: new Date().toISOString(),
   }));
 
-  app.get("/health/ready", async (_request, reply) => {
+  app.get("/health/ready", async (request, reply) => {
     const timestamp = new Date().toISOString();
 
     if (hasDatabase) {
@@ -24,11 +24,11 @@ export const healthRoutes: FastifyPluginAsync = async (app) => {
         await getPool().query("SELECT 1");
         return { ok: true, database: "up", timestamp };
       } catch (err) {
-        const message = err instanceof Error ? err.message : String(err);
+        request.log.error({ err }, "health/ready database check failed");
         return reply.code(503).send({
           ok: false,
           database: "down",
-          error: message,
+          error: "Database unavailable.",
           timestamp,
         });
       }
@@ -53,11 +53,11 @@ export const healthRoutes: FastifyPluginAsync = async (app) => {
 
       return { ok: true, pocketbase: "up", timestamp };
     } catch (err) {
-      const message = err instanceof Error ? err.message : String(err);
+      request.log.error({ err }, "health/ready pocketbase check failed");
       return reply.code(503).send({
         ok: false,
         pocketbase: "down",
-        error: message,
+        error: "Store unavailable.",
         timestamp,
       });
     }
